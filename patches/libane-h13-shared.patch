@@ -1,0 +1,72 @@
+--- a/libane/ane.c
++++ b/libane/ane.c
+@@ -637,7 +637,8 @@
+ static struct ane_nn *ane_init_common(const char *path, int dev_id,
+ 				      uint32_t tile_shift,
+ 				      const struct ane_m2_port_spec *ports,
+-				      uint32_t port_count)
++				      uint32_t port_count,
++				      const struct ane_nn *share)
+ {
+ 	struct ane_nn *nn;
+ 	int abi_major = 0;
+@@ -660,7 +661,21 @@
+ 	nn->tile_shift = tile_shift;
+ 
+ 	t = timing_start();
+-	if (ane_device_open(nn, dev_id, &abi_major) < 0) {
++	if (share) {
++		nn->fd = fcntl(share->fd, F_DUPFD_CLOEXEC, 0);
++		if (nn->fd < 0) {
++			ane_err("failed to duplicate H13 device fd\n");
++			free(nn);
++			return NULL;
++		}
++		if (is_ane_device(nn->fd, &abi_major) < 0 ||
++		    abi_major != ANE_ABI_MAJOR) {
++			ane_err("shared file is not ane ABI 1\n");
++			ane_device_close(nn);
++			free(nn);
++			return NULL;
++		}
++	} else if (ane_device_open(nn, dev_id, &abi_major) < 0) {
+ 		ane_err("failed to open device with dev_id %d\n", dev_id);
+ 		free(nn);
+ 		return NULL;
+@@ -712,7 +727,14 @@
+ struct ane_nn *__ane_init_shift(const char *path, int dev_id,
+ 				uint32_t tile_shift)
+ {
+-	return ane_init_common(path, dev_id, tile_shift, NULL, 0);
++	return ane_init_common(path, dev_id, tile_shift, NULL, 0, NULL);
++}
++
++struct ane_nn *ane_h13_init_shared(const char *path, const struct ane_nn *owner)
++{
++	if (!owner || owner->m2 || owner->fd < 0)
++		return NULL;
++	return ane_init_common(path, -1, owner->tile_shift, NULL, 0, owner);
+ }
+ 
+ struct ane_nn *ane_m2_init_ports(const char *path,
+@@ -720,7 +742,7 @@
+ 				 uint32_t port_count, int dev_id)
+ {
+ 	return ane_init_common(path, dev_id, TILE_SHIFT_DEFAULT, ports,
+-			       port_count);
++			       port_count, NULL);
+ }
+ 
+ struct ane_nn *__ane_init(const char *path, int dev_id)
+--- a/libane/ane.h
++++ b/libane/ane.h
+@@ -119,6 +119,9 @@
+  * or submission. Unknown/legacy GET_CAPS returns negative errno. */
+ int ane_query_caps(int dev_id, uint32_t *abi_version, uint32_t *chip_family);
+ struct ane_nn *__ane_init(const char *path, int dev_id);
++/* Load H13 BOs on the same DRM file. Borrow owner only for this call;
++ * on success the result owns a close-on-exec duplicate and its own BOs. */
++struct ane_nn *ane_h13_init_shared(const char *path, const struct ane_nn *owner);
+ #define ane_init(path) (__ane_init(path, 0))
+ 
+ void __ane_free(struct ane_nn *nn);

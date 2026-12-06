@@ -1,0 +1,21 @@
+model,program,ane_program,tasks,geometry_gmac
+Recognizer,Padded baseline,1,2339,40.521433088
+Recognizer,Strip tiling,1,255,9.076587520
+Recognizer,v4,1,195,8.711657472
+Recognizer,v7,1,164,8.711657472
+Recognizer,v7r,1,164,8.711657472
+Recognizer,v8,1,164,8.711657472
+Recognizer,v9cw14,1,164,8.711657472
+Recognizer,v10s,1,164,8.711657472
+Detector,Padded baseline,1,138,85.465497600
+Detector,Padded baseline,2,27,11.147673600
+Detector,d5,1,52,15.736217600
+Detector,d5,2,27,3.837081600
+Detector,d7,1,52,15.736217600
+Detector,d7,2,21,2.344704000
+Detector,d10b6,1,312,15.899156480
+Detector,d10b6,2,21,2.344704000
+Detector,d10b7p,1,272,15.874088960
+Detector,d10b7p,2,21,2.344704000
+Detector,fullsci,1,877,16.640204800
+Detector,fullsci,2,21,2.344704000

@@ -1,0 +1,6 @@
+model,program,change,boot_ms,level5_ms
+Recognizer,v8,Dense weights,10.37,4.80
+Recognizer,v9c,Channel palettes,10.32,4.57
+Recognizer,v9cw,Add 7 × 7 and streaming palettes,9.80,4.20
+Recognizer,v9cw14,Add 14 × 14 palettes,9.80,3.71
+Recognizer,v10s,Sparse channel operations,8.99,3.55

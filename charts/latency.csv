@@ -1,0 +1,33 @@
+model,program,level,call_ms_low,call_ms_high
+Recognizer,Strip tiling,Boot,18.6,18.6
+Recognizer,Strip tiling,Level 5,12.2,12.2
+Recognizer,v3,Boot,16.4,16.4
+Recognizer,v3,Level 5,10.9,10.9
+Recognizer,v4,Boot,13.64,13.64
+Recognizer,v4,Level 5,8.95,8.95
+Recognizer,v7,Boot,13.18,13.18
+Recognizer,v7,Level 5,8.50,8.50
+Recognizer,v7r,Boot,12.34,12.34
+Recognizer,v7r,Level 5,7.13,7.13
+Recognizer,v8,Boot,12.12,12.12
+Recognizer,v8,Level 5,6.28,6.28
+Recognizer,v9cw,Boot,11.54,11.54
+Recognizer,v9cw,Level 5,5.57,5.57
+Recognizer,v9cw14,Boot,11.54,11.54
+Recognizer,v9cw14,Level 5,5.05,5.05
+Recognizer,v10s,Boot,10.72,10.72
+Recognizer,v10s,Level 5,4.89,4.89
+Detector,Revised stem,Boot,28.9,28.9
+Detector,Revised stem,Level 5,14.1,14.1
+Detector,d5,Boot,25.6,25.6
+Detector,d5,Level 5,13.9,13.9
+Detector,d7,Boot,23.88,23.88
+Detector,d7,Level 5,12.88,12.88
+Detector,d10b6,Boot,24.19,24.19
+Detector,d10b6,Level 5,9.83,9.84
+Detector,d10b7p,Boot,23.13,23.13
+Detector,d10b7p,Level 5,9.77,9.79
+Detector,fullsci,Boot,25.60,27.11
+Detector,fullsci,Level 5,8.45,8.45
+Recognizer,Core ML,Automatic,2.79,2.79
+Detector,Core ML,Automatic,5.5,7.8

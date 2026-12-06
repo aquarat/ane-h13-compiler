@@ -1,0 +1,18 @@
+model,backend,program,level,run,gross_mJ,above_idle_mJ_low,above_idle_mJ_high
+Recognizer,ANE,v10s,Boot,1,122.2,27.2,27.2
+Recognizer,ANE,v10s,Level 5,1,73.5,32.9,32.9
+Recognizer,Core ML,,Automatic,1,46,41,41
+Recognizer,Vulkan,,,1,665,542,542
+Recognizer,ORT CPU,,,1,1301,1143,1143
+Detector,ANE,d10b6,Boot,1,187.3,61.7,61.7
+Detector,ANE,d10b6,Level 5,1,133.5,72.1,72.1
+Detector,ANE,d10b6,Level 5,2,135.2,73.5,73.5
+Detector,ANE,d10b7p,Boot,1,186.0,63.2,63.2
+Detector,ANE,d10b7p,Level 5,1,132.0,70.6,70.6
+Detector,ANE,d10b7p,Level 5,2,132.8,70.0,70.0
+Detector,ANE,fullsci,Boot,1,186.8,50.7,50.7
+Detector,ANE,fullsci,Boot,2,187.7,46.4,46.4
+Detector,ANE,fullsci,Level 5,1,132.3,78.7,78.7
+Detector,Core ML,,Automatic,1,56,45,47
+Detector,Vulkan,,,1,1365,1082,1082
+Detector,ORT CPU,,,1,2419,2154,2154

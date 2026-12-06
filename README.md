@@ -1,0 +1,142 @@
+# H13 Neural Engine compiler for Linux
+
+This compiler turns the fixed-shape `buffalo_l` face recognizer and
+detector into native programs for the M1 Max Neural Engine. It builds
+from ONNX on Linux, without Core ML or Apple's compiler. On a 14-inch
+M1 Max MacBook Pro, the recognizer ran in **3.55 ms on the engine** at
+level 5; the full call, including the host projection, took **4.89 ms**
+(warm median).
+
+**[Build and test on Linux](docs/setup.md)** ·
+**[Run inference and validate outputs](h13lab/README.md)** ·
+**[Model terms and provenance](DISCLAIMER.md)** ·
+**[Attribution](NOTICE)**
+
+## What runs where
+
+| Model | Device work | Host work |
+|---|---|---|
+| `w600k_r50` recognizer, 112 × 112 | One linked program. The `v10s` preset uses sparse channel operations and 8-bit palettes for selected convolutions. | Pack rows, read the final 512 × 7 × 7 activation, and project to a 512-value embedding. The measured fast path used a two-thread NEON projection. |
+| `det_10g` detector, 640 × 640 | Two programs. `d10b7p` runs the backbone and laterals using seven-row stem bands, then runs the neck and heads. | Pack the input, bridge the laterals with nearest-neighbour upsampling, and unpack nine output heads including the class sigmoid. |
+
+The code generates spatial descriptors, packs coefficients, links tasks,
+places intermediates in L2 and validates the result. A CPU replay models
+the data flow independently of the driver. This is a fixed-shape CNN
+compiler: support for an operator in one of these networks does not imply
+support for arbitrary ONNX graphs, dynamic batching or broadcasting.
+
+## Measured results
+
+Same J314c M1 Max, batch one. **Device time** comes from task-manager
+timestamps. **Call latency** includes the host work. The detector's first
+program accounts for most of its device time, but is only part of a call.
+
+| Preset | Device ms, boot / level 5 | Energy above idle, mJ/call, boot / level 5 |
+|---|---:|---:|
+| Recognizer `v10s` | 8.99 / 3.55 | 27.2 / 32.9 |
+| Detector `d10b7p` | 16.07 / 6.10 (first program) | 63.2 / 70.0–70.6 |
+| Detector `fullsci` | 17.49 / 5.46 (first program) | 46.4–50.7 / 78.7 |
+
+Core ML is a measured comparison on macOS on the same machine. Its
+recognizer prediction took 2.79 ms and about 41 mJ above idle; the
+detector used about 45–47 mJ. Comparing the recognizer's Linux **call**
+at level 5 with Core ML gives about 1.75× latency. Comparing only Linux
+**device** time gives 1.27× and omits the host projection.
+
+**Choosing a detector:** keep `d10b7p` for general use. For an always-on
+boot-level server such as Immich, select `fullsci` explicitly. Idle power
+is already being spent; the measured marginal energy per detection fell
+by 21–25% against the earlier default (`d10b6`). Gross energy stayed near
+187 mJ because the longer call includes more idle time. At level 5
+`fullsci` finishes sooner but uses more energy above idle. Selection is
+explicit; a change of performance level does not change the program.
+
+### From the first lowering to the current presets
+
+**Warm latency.** Both Linux series include host work. The line or shaded
+band is the Core ML prediction time on the same laptop under macOS.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/recognizer-latency-dark.svg">
+  <img width="710" src="charts/recognizer-latency.svg" alt="Recognizer call times through v10s; level-5 v10s reaches 4.89 ms versus Core ML at 2.79 ms.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/detector-latency-dark.svg">
+  <img width="710" src="charts/detector-latency.svg" alt="Detector latency through d10b7p and fullsci; the latter is faster at level 5 but slower at boot.">
+</picture>
+
+**Whole-system energy.** The recognizer uses less energy above idle than
+Core ML at both levels. Gross energy gives a different ranking because
+it includes the system's idle draw for the duration of the call.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/recognizer-energy-dark.svg">
+  <img width="710" src="charts/recognizer-energy.svg" alt="Recognizer gross and above-idle energy for Linux ANE, CPU, Vulkan, and macOS Core ML.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/detector-energy-dark.svg">
+  <img width="710" src="charts/detector-energy.svg" alt="Detector fullsci approaches Core ML's 45–47 mJ per call above idle at boot level.">
+</picture>
+
+**Where the time goes.** The recognizer gained the most at 14 × 14 from
+streaming and keeping activations on chip. In the detector, banding the
+160 × 160 residual blocks paid off at level 5 but cost time at boot.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/recognizer-stages-dark.svg">
+  <img width="710" src="charts/recognizer-stages.svg" alt="Device time by recognizer input resolution, wider tasks versus streaming and L2 reuse.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/detector-stages-dark.svg">
+  <img width="710" src="charts/detector-stages.svg" alt="Detector first-program stage times for d10b6 and fullsci at boot and level 5.">
+</picture>
+
+**Work per inference.** Counts are for the emitted device programs, which
+are identical at both clock levels. Sparse MACs are dense-equivalent;
+they include products the engine can skip.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/recognizer-work-dark.svg">
+  <img width="710" src="charts/recognizer-work.svg" alt="Recognizer work falls from 2,339 tasks to 164 as padding and splitting change.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/detector-work-dark.svg">
+  <img width="710" src="charts/detector-work.svg" alt="Detector banding increases work: 293 tasks with d10b7p versus 898 with fullsci.">
+</picture>
+
+[Data, captions, coefficient comparison and reproducible chart build](charts/README.md)
+
+## Qualification
+
+| Failure seen during development | Rule enforced before execution |
+|---|---|
+| Task never starts, or completion events overrun the driver | Match predecessor and terminal state to chain position; emit terminal events only. |
+| Coefficient stream loses alignment across jobs | Require an exact padded segment size for an 8-bit palette. |
+| A later input returns a previous input's data | Order L2 reads after their writers, enforce lifetimes, and alternate distinguishable inputs in the hardware gate. |
+| Stride-two convolution returns wrong columns | Check the strip against the tile and require measured staging on narrow surfaces. |
+
+The [full validator table](docs/h13-validation.md) distinguishes stalls
+from silent wrong results. The [hardware history](docs/h13-hardware-lessons.md)
+explains how each lowering changed; the [measurement notes](docs/performance-and-energy.md)
+give the energy estimator, comparison boundaries and soak evidence.
+
+The face-preset results apply to **T6001, board J314c**, under the Linux
+test driver at the initial performance level and level 5. The detector
+default passed 69,263 alternating calls at the boot level and 163,335 at
+level 5; the `fullsci` boot-level soak passed 64,661. Those comparisons
+were byte-exact against each input's gated hardware output; agreement
+with FP32 ONNX is evaluated separately with numerical tolerances.
+The standalone packages reproduce those device programs byte for byte.
+The packaged runtime has also been exercised with device-free replay;
+it has not undergone a separate hardware soak.
+
+An earlier recognizer also passed a narrower M1 Mac mini gate. This
+release does not qualify the current pair of presets on every H13 chip.
+M2/H14 uses a different firmware interface. macOS is a comparison
+platform, not a supported runtime for these programs.
+See [other models and hardware](docs/related-models-and-hardware.md) for
+the Parakeet CPU result, CLIP's measured scope and experimental H14 findings.
+
+The build needs the separately licensed [InsightFace models](docs/setup.md#model-and-offline-tests).
+Code is [MIT licensed](LICENSE). This independent project is not affiliated
+with Apple.

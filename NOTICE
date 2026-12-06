@@ -1,0 +1,44 @@
+The ANEC container format was informed by mil-hwx-compiler by maderix
+and Joshua Warren's H13 work in its fork. This repository has its own
+serializer. No part of the upstream compiler is distributed here.
+https://github.com/maderix/mil-hwx-compiler
+https://github.com/joshuaswarren/mil-hwx-compiler
+MIT License, Copyright (c) 2026 maderix
+
+The runtime uses the external omarchy-ane libane library, based on the ANE
+work of Eileen Yoon. The shared-file patch in patches/ is for that library.
+https://github.com/aurora-silicon/omarchy-ane
+MIT License, Copyright (c) 2022 Eileen Yoon
+
+MIT license text for the above notices:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The register names and descriptions in allbilly's ANE register map helped
+identify candidate fields. The map itself is not reproduced here.
+https://github.com/allbilly/ane
+
+The Linux H13 driver used for measurements is distributed separately
+by apple-silicon-kernel-plus, derived from Eileen Yoon's ANE driver via
+omarchy-ane. See that project for the driver sources and licenses.
+https://github.com/aquarat/apple-silicon-kernel-plus/tree/main/packages/apple-ane
+
+The buffalo_l networks are the work of InsightFace. No model weights are
+included. Model terms are separate from this software license.
+https://github.com/deepinsight/insightface

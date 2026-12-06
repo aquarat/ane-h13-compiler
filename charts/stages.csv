@@ -1,0 +1,27 @@
+model,stage,program,boot_ms,level5_ms
+Recognizer,112 × 112,v3,1.392,0.912
+Recognizer,56 × 56,v3,1.331,0.623
+Recognizer,28 × 28,v3,1.557,0.671
+Recognizer,14 × 14,v3,5.853,3.551
+Recognizer,7 × 7,v3,1.757,1.416
+Recognizer,112 × 112,v8,1.396,0.910
+Recognizer,56 × 56,v8,1.331,0.624
+Recognizer,28 × 28,v8,1.469,0.594
+Recognizer,14 × 14,v8,4.851,1.723
+Recognizer,7 × 7,v8,1.321,0.880
+Detector,Stem and pool,d10b6,4.742,1.126
+Detector,160 × 160 blocks,d10b6,4.988,2.224
+Detector,Enter 80 × 80,d10b6,1.197,0.584
+Detector,80 × 80 blocks,d10b6,2.892,1.129
+Detector,Enter 40 × 40,d10b6,0.438,0.229
+Detector,40 × 40 blocks,d10b6,0.300,0.133
+Detector,20 × 20 stage,d10b6,1.568,0.493
+Detector,Lateral outputs,d10b6,0.189,0.164
+Detector,Stem and pool,fullsci,4.473,1.060
+Detector,160 × 160 blocks,fullsci,5.725,1.836
+Detector,Enter 80 × 80,fullsci,1.327,0.500
+Detector,80 × 80 blocks,fullsci,3.186,0.941
+Detector,Enter 40 × 40,fullsci,0.708,0.235
+Detector,40 × 40 blocks,fullsci,0.297,0.106
+Detector,20 × 20 stage,fullsci,1.575,0.537
+Detector,Lateral outputs,fullsci,0.189,0.165
