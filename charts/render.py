@@ -181,6 +181,21 @@ def coefficients(model, colors):
     return fig
 
 
+def comparison(model, colors):
+    rows = data("comparison", model)
+    names = [r["backend"] for r in rows]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.5), sharey=True)
+    fig.subplots_adjust(left=0.25, right=0.96, top=0.73, bottom=0.16, wspace=0.14)
+    panel(fig, axes, names, model, rows[0]["scope"])
+    for axis, key, label, color in zip(axes, ["latency_ms", "above_idle_mj"],
+                                      ["Warm median (ms)", "Above idle (mJ/call)"], colors):
+        values = [float(r[key]) for r in rows]
+        bars = axis.barh(range(len(rows)), values, height=0.55, color=color)
+        axis.bar_label(bars, labels=[f"{v:g}" for v in values], padding=4)
+        axis.set(xlabel=label, xlim=(0, max(values)*1.34))
+    return fig
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="compare rendered bytes with existing SVGs")
@@ -189,10 +204,10 @@ def main():
     count = 0
     for dark in (False, True):
         colors = style(dark)
-        for model in ("Recognizer", "Detector"):
-            plots = [latency, energy, stages, work]
-            if model == "Recognizer":
-                plots.append(coefficients)
+        for model, plots in {"Recognizer": [latency, energy, stages, work, coefficients],
+                             "Detector": [latency, energy, stages, work],
+                             "Antelopev2": [comparison], "J314s": [comparison],
+                             "CLIP": [comparison]}.items():
             for render in plots:
                 count += 1
                 fig = render(model, colors)

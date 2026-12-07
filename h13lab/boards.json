@@ -1,0 +1,16 @@
+{
+  "j314c": {
+    "soc": "t6001",
+    "tiling": "tiling_t6001.json",
+    "performance_levels": ["boot", 5]
+  },
+  "j314s": {
+    "soc": "t6000",
+    "tiling": "tiling_t6001.json",
+    "performance_levels": ["boot"],
+    "driver": "0.5.14.6",
+    "activation": "apple_ane.j314s=active",
+    "dart_stream_masks": [1, 32769, 1],
+    "face_programs": ["v10s", "d10b7p", "fullsci", "glintr100"]
+  }
+}

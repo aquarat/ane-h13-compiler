@@ -39,6 +39,13 @@ by apple-silicon-kernel-plus, derived from Eileen Yoon's ANE driver via
 omarchy-ane. See that project for the driver sources and licenses.
 https://github.com/aquarat/apple-silicon-kernel-plus/tree/main/packages/apple-ane
 
-The buffalo_l networks are the work of InsightFace. No model weights are
+The buffalo_l and antelopev2 networks are the work of InsightFace. No model weights are
 included. Model terms are separate from this software license.
 https://github.com/deepinsight/insightface
+
+The mixed visual encoder targets Immich's ONNX export of Apple's
+DFN5B-CLIP-ViT-H-14-378. Apple Machine Learning Research Model is licensed
+under the Apple Machine Learning Research Model License Agreement.
+https://huggingface.co/apple/DFN5B-CLIP-ViT-H-14-378/blob/01b771ed0d1395ca5ffdd279897d665ebe00dfd2/LICENSE
+No Apple weights, derived weight banks, ONNX external data or model binaries
+are included in this repository.

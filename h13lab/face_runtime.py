@@ -1,4 +1,4 @@
-"""Resident execution of the qualified buffalo_l packages on Linux/T6001."""
+"""Resident execution of the qualified H13 face packages."""
 from contextlib import ExitStack, contextmanager
 import ctypes as C
 import hashlib
@@ -10,6 +10,7 @@ import struct
 import numpy as np
 
 from host_projection import Projector
+from antelope import GLINTR100_PROGRAM
 from linked_detector_host import DetectorGlue, planes_view
 
 
@@ -31,11 +32,25 @@ HEADS = {"7be9ddf4acf503251372c841316586e5cc15f792db8c40b61712f2b4273ea100"}
 
 
 def check_device():
+    boards = json.loads(Path(__file__).with_name("boards.json").read_text())
     compatible = Path("/proc/device-tree/compatible").read_bytes().split(b"\0")
-    if b"apple,j314c" not in compatible or b"apple,t6001" not in compatible:
-        raise RuntimeError("expected T6001/J314c")
+    matches = [board for board, spec in boards.items()
+               if f"apple,{board}".encode() in compatible and f"apple,{spec['soc']}".encode() in compatible]
+    if len(matches) != 1:
+        raise RuntimeError("expected T6001/J314c or T6000/J314s")
+    board = matches[0]
+    if board == "j314s":
+        spec = boards[board]
+        if (spec["activation"] not in Path("/proc/cmdline").read_text().split()
+                or Path("/sys/module/ane/version").read_text().strip() != spec["driver"]):
+            raise RuntimeError("expected the admitted J314s driver profile")
+        device = Path("/sys/class/accel/accel0/device")
+        if ((device/"wedged").read_text().strip() != "0" or
+                (device/"scratch_intact").read_text().strip() != "1"):
+            raise RuntimeError("device health check failed")
     if Path("/sys/module/ane/parameters/tm_timeout_ms").read_text().strip() != "1000":
         raise RuntimeError("expected the qualified 1000 ms driver deadline")
+    return board
 
 
 def _api(lib_dir):
@@ -97,7 +112,7 @@ def open_model(model, package, *, lib_dir=None):
     An optional observer checks the packed input immediately before each
     submission, then its logical outputs before the next submission.
     """
-    check_device()
+    board = check_device()
     package = Path(package)
     layout = json.loads((package / "layout.json").read_text())
     lib_dir = Path(lib_dir or Path(__file__).parent).resolve()
@@ -108,8 +123,13 @@ def open_model(model, package, *, lib_dir=None):
             stack.callback(prog.close)
             return prog
 
-        if model == "recognition":
-            prog = load("recognizer.anec", layout, RECOGNIZERS)
+        if model in ("recognition", "glintr100"):
+            allowed = RECOGNIZERS
+            if model == "glintr100":
+                allowed = {GLINTR100_PROGRAM}
+            elif board == "j314s":
+                allowed = {"fe1de1a3a45b33e70bdcb2a56c12949fdc3b05438186947c39a4196a01bf250e"}
+            prog = load("recognizer.anec", layout, allowed)
             xin = prog.x[:3 * 112 * 128].reshape(3, 112, 128)[:, :, :112]
             if prog.y.size < 512 * 7 * 32:
                 raise ValueError("recognition output buffer too small")
@@ -125,14 +145,18 @@ def open_model(model, package, *, lib_dir=None):
                 if observer is not None:
                     observer.before("embedding", prog.x)
                 embedding = projection(prog.call(), 512, 7, 7, 32).reshape(1, 512).copy()
-                result = {"683": embedding}
+                result = {"1333" if model == "glintr100" else "683": embedding}
                 if observer is not None:
                     observer.after("embedding", result)
                 return result
 
         elif model == "detection":
             glue = DetectorGlue(layout)
-            first = load("p1.anec", glue.p1, BACKBONES)
+            allowed = BACKBONES
+            if board == "j314s":
+                allowed = {"fed524f3479d8666b867626f7babf8ab990bdf2f00f6ab300fbdc5ff9cb86251",
+                           "ddccfa565c5319d456a891460165e33fc290ffec69b542010c8cb4eb0076868e"}
+            first = load("p1.anec", glue.p1, allowed)
             second = load("p2.anec", glue.p2, HEADS, first.handle)
             for prog, spec in ((first, glue.p1), (second, glue.p2)):
                 if prog.x.nbytes < spec["input_bytes"] or prog.y.nbytes < spec["output_bytes"]:

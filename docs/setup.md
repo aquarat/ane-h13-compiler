@@ -46,6 +46,15 @@ publishing the output directory. Pick `fullsci` explicitly for the
 always-on boot-level detector; `d10b6` and `d7` remain selectable. The
 recognizer alternatives are `v9cw14`, `v9cw`, `v8` and `v7r`.
 
+For `antelopev2`, download `recognition/model.onnx` and
+`detection/model.onnx` from [the pinned InsightFace export](https://huggingface.co/immich-app/antelopev2/tree/51ca7e153bccebdbae224779e23c9c243e2fec85).
+With that directory mounted at `/models`, use
+`glintr100 /models/recognition/model.onnx /out/glintr100` and
+`scrfd /models/detection/model.onnx /out/scrfd` as the builder arguments.
+`scrfd` and `fullsci` produce identical files. The `face_gate.py` model
+argument is `glintr100` for the recognizer and `detection` for SCRFD.
+Set `GLINTR100_ONNX` to the recognizer ONNX path to enable its rebuild test.
+
 ## Build libane and the runtime libraries
 
 Use a fresh source directory outside this repository. The patch gives two
@@ -108,3 +117,25 @@ These measurements used separate profiling programs; the shipping programs
 request terminal events only. For inference use the normal driver. The
 [profiling method](performance-and-energy.md#profiling-without-changing-the-inference-being-timed)
 is documented here; the instrumentation patch is not part of the release.
+
+## M1 Pro (J314s)
+
+The qualified configuration is T6000/J314s, 16 KiB pages, Linux 7.3.7
+`plus3`, driver 0.5.14.6, at boot performance level. See [kernel-plus PR
+50](https://github.com/aquarat/apple-silicon-kernel-plus/pull/50) for the
+board-specific kernel and driver changes (pending merge).
+Admission requires the exact board/SoC pair and `apple_ane.j314s=active`
+on the kernel command line. With admission disabled there must be no
+accelerator device. Before use, the driver checks the three DART banks
+read-only, including ownership masks `0x1`, `0x8001`, `0x1`; all three
+must be admitted. Device checks include the 1,000 ms completion deadline,
+zero fault interrupts, intact scratch and a clear wedged flag.
+
+The face compiler uses the existing `tiling_t6001.json` rows unchanged:
+J314s ran the same program bytes. This is transfer qualification, not a
+new per-geometry T6000 sweep. Only `v10s`, `d10b7p`, `fullsci` (including
+`scrfd`) and `glintr100` face presets are admitted here. The packaged
+driver passed 30-second alternating soaks of 2,639 / 1,294 / 1,183 calls
+for the first three presets respectively. The glintr100 five-input gate
+gave cosine 0.999487–0.999656. Neither the longer M1 Max soak nor level-5
+figures are J314s measurements.

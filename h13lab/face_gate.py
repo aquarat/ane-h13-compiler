@@ -6,13 +6,16 @@ from pathlib import Path
 import numpy as np
 
 from face_runtime import input_tensor, open_model
+from antelope import GLINTR100_ONNX
 
 
 MODEL_HASH = {
+    "glintr100": GLINTR100_ONNX,
     "recognition": "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
     "detection": "5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91",
 }
 STAGES = {
+    "glintr100": {"embedding": ("1333",)},
     "recognition": {"embedding": ("683",)},
     "detection": {"laterals": ("380", "381", "382"),
                   "heads": ("448", "471", "494", "451", "474", "497", "454", "477", "500")},
@@ -26,7 +29,7 @@ def references(model, path, inputs):
 
     with Path(path).open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != MODEL_HASH[model]:
-            raise ValueError("reference model differs from the qualified buffalo_l ONNX")
+            raise ValueError("reference model differs from the qualified face ONNX")
     graph = onnx.load(path)
     if model == "detection":
         for name in STAGES[model]["laterals"]:
@@ -49,7 +52,7 @@ def matches(name, actual, reference):
     norm = np.linalg.norm(b)
     if np.linalg.norm(a - b) > .05 * norm:
         return False
-    if name == "683":
+    if name in ("683", "1333"):
         return norm > 0 and a @ b >= .995 * np.linalg.norm(a) * norm
     return True
 
@@ -87,7 +90,7 @@ class CallCheck:
 def validate_pair(model, inputs):
     if len(inputs) != 2:
         raise ValueError("exactly two inputs are required")
-    a, b = (input_tensor(x, 112 if model == "recognition" else 640) for x in inputs)
+    a, b = (input_tensor(x, 640 if model == "detection" else 112) for x in inputs)
     if np.array_equal(a.astype("<f2"), b.astype("<f2")):
         raise ValueError("the two inputs must differ after FP16 conversion")
 

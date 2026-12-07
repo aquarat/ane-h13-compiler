@@ -139,7 +139,13 @@ the hardware. It should not be used to infer sparse hardware throughput.
 
 ## Rebuild and check
 
-The renderer reads only the five CSVs above. It emits light and dark SVGs
+For the extended presets [comparison.csv](comparison.csv) contains separate
+same-board series: [antelopev2](antelopev2-comparison.svg) on J314c,
+[face presets on J314s](j314s-comparison.svg) at boot level, and [mixed
+CLIP](clip-comparison.svg) on J274. CLIP energy is expressed in millijoules
+here (8,280 mJ = 8.28 J). None of these series supplies a level-5 comparison.
+
+The renderer reads only the six CSVs above. It emits light and dark SVGs
 with a fixed SVG ID salt and no timestamp. From this directory, first fetch
 the pinned [dependencies](requirements.txt) if you don't already have the
 Linux/arm64 Python 3.12 wheels:

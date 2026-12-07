@@ -92,6 +92,13 @@ class FaceGate(unittest.TestCase):
         self.first.stale_at = 4
         with open_model("recognition", self.folder) as infer, self.assertRaisesRegex(ValueError, "embedding/683"):
             gate("recognition", infer, inputs, refs, 8)
+
+    def test_glintr100_uses_its_own_output_name(self):
+        inputs, buffalo_refs = self.recognizer()
+        refs = [{"1333": ref["683"]} for ref in buffalo_refs]
+        with open_model("glintr100", self.folder) as infer:
+            gate("glintr100", infer, inputs, refs, 4)
+        self.assertEqual(self.first.calls, [-1, 1, -1, 1])
         self.assertEqual(len(self.first.calls), 4)
 
     def test_rounding_cannot_hide_duplicate_inputs(self):

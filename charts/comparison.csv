@@ -1,0 +1,13 @@
+model,backend,latency_ms,above_idle_mj,scope
+Antelopev2,glintr100 · H13,17.64,42.6,J314c boot level. Per face for recognition; per photo for SCRFD.
+Antelopev2,glintr100 · Vulkan,42.90,910.4,J314c boot level
+Antelopev2,glintr100 · CPU,94.96,2254.9,J314c boot level
+Antelopev2,SCRFD · H13,27.06,45.0,J314c boot level
+Antelopev2,SCRFD · Vulkan,53.94,1066.5,J314c boot level
+Antelopev2,SCRFD · CPU,92.63,2280.3,J314c boot level
+J314s,v10s recognizer,10.40,21.8,M1 Pro at boot level. Whole calls; energy includes host work.
+J314s,d10b7p detector,22.17,67.3,M1 Pro at boot level
+J314s,fullsci detector,23.74,47.5,M1 Pro at boot level
+CLIP,Mixed H13 + NEON,871,8280,J274 M1. Two alternating visual inputs; 60 timed embeddings per backend.
+CLIP,Vulkan,1854,20330,J274 M1
+CLIP,CPU,3242,77470,J274 M1

@@ -1,7 +1,6 @@
 # Which results transfer to other models and chips?
 
-Only the two fixed-shape `buffalo_l` face programs are qualified here,
-on Linux on the M1 Max (T6001, J314c), at boot and at level 5. They
+The fixed-shape `buffalo_l` and `antelopev2` face models
 use batch-one planar tensors, FP16 weights and activations, and a
 restricted set of ONNX graph patterns. Native spatial kernels include
 1×1 and 3×3 convolutions at stride one and two. The recognizer finishes
@@ -13,8 +12,9 @@ CPU. A matching operator name in another graph is not a model gate.
 |---|---|---|
 | M1 Max, `buffalo_l` | Both models checked against references and repeated on device; preset-specific soaks are listed in [performance and energy](performance-and-energy.md). | Qualified for the listed board, driver and presets. |
 | Base M1 (T8103, J274) | An earlier 195-task face recognizer passed both public inputs (four checks, cosine 0.99986, relative L2 0.017); 869 calls matched in a five-minute soak. | Limited recognizer result; neither current default nor the detector was qualified by this test. |
-| M1 Pro, M1 Ultra, other boards and macOS | Board, driver, power and host execution boundaries differ. Core ML on macOS supplies reference timings. | No qualification for these compiler presets. |
-| `antelopev2` | Its face pair is SCRFD-10G and the deeper `glintr100` recognizer. Similarities to `buffalo_l` do not establish output range, numerical agreement or energy. | Neither model is qualified in this release. |
+| M1 Pro (T6000, J314s), faces | Six exact arithmetic jobs, alternating `v10s`, `d10b7p`, `fullsci` calls and five glintr100 embeddings on device. | Boot-level transfer with the original tiling and coefficients. The `antelopev2` pair serves an always-on photo server with CPU fallback. |
+| M1 Max, `antelopev2` | The SCRFD ONNX is identical to `buffalo_l`. glintr100 passed a five-input silicon gate (minimum cosine 0.999487, maximum relative L2 0.03245) and 99,561 calls in a 30-minute alternating soak. | `fullsci` and `glintr100` at boot level. One detector plus one recognizer call costs an estimated 87.6 mJ above idle. |
+| M1 Ultra, other boards and macOS | Board, driver, power and host execution boundaries differ. Core ML on macOS supplies reference timings. | No qualification for these compiler presets. |
 
 ## Parakeet and the wake verifier
 
@@ -55,47 +55,37 @@ identical inputs are provisional because of [stale L2](h13-validation.md).
 
 ## CLIP visual encoder: hardware timing and gallery accuracy are separate
 
-The visual experiment is `ViT-H-14-378-quickgelu__dfn5b`, batch one.
+The visual encoder is `ViT-H-14-378-quickgelu__dfn5b`, batch one.
 It offloads the learned linear maps, with 130 submissions per image;
 attention, normalization and other operations are host work. These
 results are for the visual embedding only, not the text encoder, a
-search service or a deployed M1 Pro backend.
+search service or whole-server power.
 
 | M1 (J274), boot level | Host p50, s/image | Gross J/image | Above-idle J/image |
 |---|---:|---:|---:|
-| Optimized H13 hybrid | 1.169 | 17.744 | 11.812 |
-| Vulkan | 1.855 | 29.365 | 20.287 |
-| ONNX Runtime CPU | 3.240 | 94.732 | 77.228 |
+| H13 projections + mixed NEON | 0.871 | 12.73 | 8.28 |
+| Vulkan | 1.854 | 29.53 | 20.33 |
+| ONNX Runtime CPU | 3.242 | 95.20 | 77.47 |
 
 These were three rotated rounds, 60 timed embeddings per backend, **two
 distinct public images**, four performance cores, same boot and output
-boundary. All 260 stage comparisons passed for those inputs. Shorter
-packing, bounds checking and per-submit checks helped the host side;
-the driver interval remained about 0.212 s/image. The earlier hybrid
-took 4.573 s and 23.294 J above idle, losing to Vulkan. Its 30-minute,
-398-embedding soak applies to that earlier implementation. The optimized
-timed path still used ONNX Runtime attention and has no equivalent soak.
+boundary. The measured 59.3% saving relative to Vulkan is the difference
+in whole-system energy **above idle**. Relative to an earlier ONNX Runtime
+attention implementation, the driver interval stayed near 0.212 s/image;
+mixed NEON attention and fused QuickGELU reduced the host work. The long
+soak of the earlier implementation does not transfer to this worker.
 
-The newer candidate uses mixed-precision NEON attention and fuses the
-QuickGELU layout conversion. In a projection-free CPU comparison on two
-inputs, attention fell from about 401 to 202 ms and QuickGELU from 124
-to 63 ms. These are **operator measurements**, not new end-to-end
-device timings. A tighter conservative magnitude bound admitted
-previously rejected activations without changing the learned programs
-or raising the numerical cap.
-
-For the **200-image gallery**, CPU replay of the actual packed weights
-produced 200 embeddings and passed all 26,000 stage magnitude checks.
-198/200 met the final cosine threshold of 0.995 against *both* CPU and
-Vulkan. Images 064 and 113 missed Vulkan (0.99221 and 0.99497) but
-agreed with CPU above 0.9999; on 064 the reference backends themselves
-disagreed. Against Vulkan, 13 of 15 queries had the same first result
-and 140 of 150 top-ten entries overlapped. All 200 vectors, including
-the misses, were retained for those rankings. A stage bound certifies
-numerical range, not agreement with an independent embedding. Neither a
-stored fallback vector nor a replay vector counts as hardware output.
-There is no 200-image device gallery, level-5 result or M1 Pro energy
-qualification for this candidate.
+Separately, **200 distinct public images ran on silicon**: 26,000 jobs,
+385,800 tasks, no range refusals. Fourteen images needed the tighter
+sum-of-squares bound. All 200 raw image vectors passed cosine 0.995
+against FP32 CPU (minimum 0.999915). Against the pinned Vulkan baseline,
+198/200 passed: images 064 and 113 reached 0.992127 and 0.994890.
+Against CPU all 15 text queries kept their first result and all 150 top-ten
+members; against Vulkan those counts were 13/15 and 141/150. These
+rankings use the actual device vectors, including the two Vulkan misses.
+An online range check cannot detect disagreement between two otherwise
+valid vectors. The two-image timing trial and the 200-image gallery answer
+different questions; neither measures M1 Pro energy.
 
 ## H14 (M2): experimental findings only
 

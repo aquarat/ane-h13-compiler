@@ -1,7 +1,8 @@
 # H13 Neural Engine compiler for Linux
 
-This compiler turns the fixed-shape `buffalo_l` face recognizer and
-detector into native programs for the M1 Max Neural Engine. It builds
+This compiler emits native H13 Neural Engine programs for the `buffalo_l`
+and `antelopev2` face networks and the learned projections in a mixed
+CLIP ViT-H/14 visual encoder. It builds
 from ONNX on Linux, without Core ML or Apple's compiler. On a 14-inch
 M1 Max MacBook Pro, the recognizer ran in **3.55 ms on the engine** at
 level 5; the full call, including the host projection, took **4.89 ms**
@@ -19,15 +20,21 @@ level 5; the full call, including the host projection, took **4.89 ms**
 | `w600k_r50` recognizer, 112 × 112 | One linked program. The `v10s` preset uses sparse channel operations and 8-bit palettes for selected convolutions. | Pack rows, read the final 512 × 7 × 7 activation, and project to a 512-value embedding. The measured fast path used a two-thread NEON projection. |
 | `det_10g` detector, 640 × 640 | Two programs. `d10b7p` runs the backbone and laterals using seven-row stem bands, then runs the neck and heads. | Pack the input, bridge the laterals with nearest-neighbour upsampling, and unpack nine output heads including the class sigmoid. |
 
+`antelopev2` uses the identical `fullsci` SCRFD detector and a deeper,
+49-block recognizer. The `glintr100` preset runs 321 tasks and finishes
+with a separate learned host projection to raw `[1,512]` output `1333`.
+The [DFN5B visual encoder](docs/visual.md) uses 130 programs (1,929
+tasks) and mixed NEON host attention to return a 1,024-value embedding.
+
 The code generates spatial descriptors, packs coefficients, links tasks,
 places intermediates in L2 and validates the result. A CPU replay models
-the data flow independently of the driver. This is a fixed-shape CNN
+the data flow independently of the driver. This is a fixed-shape
 compiler: support for an operator in one of these networks does not imply
 support for arbitrary ONNX graphs, dynamic batching or broadcasting.
 
 ## Measured results
 
-Same J314c M1 Max, batch one. **Device time** comes from task-manager
+The following `buffalo_l` results are from the same J314c M1 Max, batch one. **Device time** comes from task-manager
 timestamps. **Call latency** includes the host work. The detector's first
 program accounts for most of its device time, but is only part of a call.
 
@@ -106,6 +113,33 @@ they include products the engine can skip.
 
 [Data, captions, coefficient comparison and reproducible chart build](charts/README.md)
 
+### Additional boards and networks
+
+| Model and board | Whole-call median | Energy above idle | Measurement boundary |
+|---|---:|---:|---|
+| `glintr100`, M1 Max J314c | 17.64 ms/face | 42.6 mJ/face | Aligned tensor to raw embedding, host projection included |
+| SCRFD `fullsci`, M1 Max J314c | 27.06 ms/photo | 45.0 mJ/photo | Input tensor to nine heads; excludes decode, NMS and alignment |
+| `v10s` / `d10b7p` / `fullsci`, M1 Pro J314s | 10.40 / 22.17 / 23.74 ms | 21.8 / 67.3 / 47.5 mJ/call | Boot level, resident face calls |
+| Mixed CLIP visual, M1 J274 | 0.871 s/image | 8.28 J/image | Preprocessed tensor to normalized embedding, same boot as Vulkan (1.854 s, 20.33 J) |
+
+For an M1 Max photo with one recognized face, adding the two `antelopev2`
+calls gives **87.6 mJ above idle**, compared with 1,977 mJ on Vulkan and
+4,535 mJ on CPU under the same protocol. This is an inference estimate,
+not the power consumption of a photo service.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/antelopev2-comparison-dark.svg">
+  <img width="710" src="charts/antelopev2-comparison.svg" alt="SCRFD and glintr100 matched against CPU and Vulkan on M1 Max.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/j314s-comparison-dark.svg">
+  <img width="710" src="charts/j314s-comparison.svg" alt="M1 Pro boot-level face call times and energy.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/clip-comparison-dark.svg">
+  <img width="710" src="charts/clip-comparison.svg" alt="Mixed CLIP, Vulkan and CPU visual embedding time and energy on M1.">
+</picture>
+
 ## Qualification
 
 | Failure seen during development | Rule enforced before execution |
@@ -120,7 +154,7 @@ from silent wrong results. The [hardware history](docs/h13-hardware-lessons.md)
 explains how each lowering changed; the [measurement notes](docs/performance-and-energy.md)
 give the energy estimator, comparison boundaries and soak evidence.
 
-The face-preset results apply to **T6001, board J314c**, under the Linux
+The original face-preset results apply to **T6001, board J314c**, under the Linux
 test driver at the initial performance level and level 5. The detector
 default passed 69,263 alternating calls at the boot level and 163,335 at
 level 5; the `fullsci` boot-level soak passed 64,661. Those comparisons
@@ -129,6 +163,12 @@ with FP32 ONNX is evaluated separately with numerical tolerances.
 The standalone packages reproduce those device programs byte for byte.
 The packaged runtime has also been exercised with device-free replay;
 it has not undergone a separate hardware soak.
+
+**M1 Pro (T6000, J314s)** passed board-specific admission, six exact
+arithmetic jobs and alternating face gates. `fullsci` and `glintr100`
+serve an always-on photo server with CPU fallback. See the [J314s
+setup and qualification](docs/setup.md#m1-pro-j314s) for driver status,
+tested presets and soak lengths.
 
 An earlier recognizer also passed a narrower M1 Mac mini gate. This
 release does not qualify the current pair of presets on every H13 chip.
