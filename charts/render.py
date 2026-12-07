@@ -207,7 +207,7 @@ def main():
         for model, plots in {"Recognizer": [latency, energy, stages, work, coefficients],
                              "Detector": [latency, energy, stages, work],
                              "Antelopev2": [comparison], "J314s": [comparison],
-                             "CLIP": [comparison]}.items():
+                             "CLIP": [comparison], "J314s-CLIP": [comparison]}.items():
             for render in plots:
                 count += 1
                 fig = render(model, colors)

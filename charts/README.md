@@ -142,7 +142,10 @@ the hardware. It should not be used to infer sparse hardware throughput.
 For the extended presets [comparison.csv](comparison.csv) contains separate
 same-board series: [antelopev2](antelopev2-comparison.svg) on J314c,
 [face presets on J314s](j314s-comparison.svg) at boot level, and [mixed
-CLIP](clip-comparison.svg) on J274. CLIP energy is expressed in millijoules
+CLIP](clip-comparison.svg) on J274. A separate [M1 Pro visual comparison](j314s-clip-comparison.svg)
+uses warm HTTP predictions on the deployed board. The two plotted runs
+each alternated the same two public images for 24 calls. A later ANE-only
+recheck measured 2.852 s median and 9.28 J/image. CLIP energy is expressed in millijoules
 here (8,280 mJ = 8.28 J). None of these series supplies a level-5 comparison.
 
 The renderer reads only the six CSVs above. It emits light and dark SVGs

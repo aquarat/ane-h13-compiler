@@ -121,6 +121,7 @@ they include products the engine can skip.
 | SCRFD `fullsci`, M1 Max J314c | 27.06 ms/photo | 45.0 mJ/photo | Input tensor to nine heads; excludes decode, NMS and alignment |
 | `v10s` / `d10b7p` / `fullsci`, M1 Pro J314s | 10.40 / 22.17 / 23.74 ms | 21.8 / 67.3 / 47.5 mJ/call | Boot level, resident face calls |
 | Mixed CLIP visual, M1 J274 | 0.871 s/image | 8.28 J/image | Preprocessed tensor to normalized embedding, same boot as Vulkan (1.854 s, 20.33 J) |
+| Mixed CLIP visual, M1 Pro J314s | 2.949 s/image | 8.75 J/image | Warm HTTP prediction; resident Vulkan took 0.881 s and used 14.63 J/image |
 
 For an M1 Max photo with one recognized face, adding the two `antelopev2`
 calls gives **87.6 mJ above idle**, compared with 1,977 mJ on Vulkan and
@@ -138,6 +139,10 @@ not the power consumption of a photo service.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/clip-comparison-dark.svg">
   <img width="710" src="charts/clip-comparison.svg" alt="Mixed CLIP, Vulkan and CPU visual embedding time and energy on M1.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/j314s-clip-comparison-dark.svg">
+  <img width="710" src="charts/j314s-clip-comparison.svg" alt="M1 Pro CLIP: the ANE used about 40% less incremental system energy than Vulkan, but took 3.35 times as long per warm request.">
 </picture>
 
 ## Qualification
@@ -166,7 +171,10 @@ it has not undergone a separate hardware soak.
 
 **M1 Pro (T6000, J314s)** passed board-specific admission, six exact
 arithmetic jobs and alternating face gates. `fullsci` and `glintr100`
-serve an always-on photo server with CPU fallback. See the [J314s
+serve an always-on photo server with CPU fallback. The same server uses
+mixed CLIP on the ANE for background indexing, prioritizing energy over
+latency, with [pressure-aware Vulkan fallback](docs/visual.md#m1-pro-production-qualification).
+See the [J314s
 setup and qualification](docs/setup.md#m1-pro-j314s) for driver status,
 tested presets and soak lengths.
 

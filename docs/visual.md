@@ -48,3 +48,38 @@ resuming ANE brought the cold combined peak (API, faces and visual) to
 Vulkan responses in 1.76–2.17 s; this is a cold-path test, not steady-state
 throughput. An application must implement that handoff and its fallback
 policy; the standalone encoder returns a vector or raises an error.
+
+## M1 Pro production qualification
+
+An always-on photo server runs faces and CLIP visual on the J314s ANE.
+For background indexing it accepts slower requests in exchange for about
+40% lower incremental whole-system energy than its resident Vulkan backend.
+
+| Warm HTTP predictions | Calls | Median | p95 | Incremental system J/image |
+|---|---:|---:|---:|---:|
+| Vulkan | 24 | 0.881 s | 0.897 s | 14.63 |
+| ANE + mixed NEON | 24 | 2.949 s | 3.058 s | 8.75 |
+| ANE release recheck | 24 | 2.852 s | 2.974 s | 9.28 |
+
+The comparison alternated two public images, twelve requests per image
+per backend. It measured the whole system at 10 Hz, included a four-second
+tail and subtracted the mean of the pre- and post-run idle power. These are
+estimates: the Vulkan idle readings differed by 4.22 W, versus 0.23 W for
+the ANE run. The recheck is a separate ANE run. At cutover the two
+embeddings had FP32 CPU cosines of 0.99999042 and 0.99999232, with 130
+confirmed ANE jobs each. Both face responses remained byte-exact.
+
+The **serving application** serializes visual backend ownership and checks
+available memory and pressure before admitting or reloading the ANE visual
+worker. With faces already loaded it requires 5.75 GiB available before
+visual admission and retains a 3 GiB reserve. The API and workers share a
+7 GiB limit with no swap. A pressure trip routes visual work to Vulkan;
+re-entry requires five continuous healthy minutes. Forced transport and
+worker failures returned byte-identical fallback responses. These policies
+belong to the application, not the standalone encoder's device guard.
+
+During a 15-minute observation there were no normal eligible requests;
+this was an idle check, not a throughput test. One idle pressure trip
+interrupted no request. The next public visual request resumed ANE,
+completed 130 jobs and matched its CPU reference. The retained combined
+memory peak was 4.507 GiB, with no memory-limit or OOM events.

@@ -11,3 +11,5 @@ J314s,fullsci detector,23.74,47.5,M1 Pro at boot level
 CLIP,Mixed H13 + NEON,871,8280,J274 M1. Two alternating visual inputs; 60 timed embeddings per backend.
 CLIP,Vulkan,1854,20330,J274 M1
 CLIP,CPU,3242,77470,J274 M1
+J314s-CLIP,ANE + mixed NEON,2949,8750,M1 Pro warm HTTP predictions. Two alternating public images; 24 calls per backend.
+J314s-CLIP,Vulkan,881,14630,M1 Pro warm HTTP predictions
