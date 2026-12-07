@@ -37,7 +37,7 @@ https://github.com/allbilly/ane
 The Linux H13 driver used for measurements is distributed separately
 by apple-silicon-kernel-plus, derived from Eileen Yoon's ANE driver via
 omarchy-ane. See that project for the driver sources and licenses.
-https://github.com/aquarat/apple-silicon-kernel-plus/tree/main/packages/apple-ane
+https://github.com/aquarat/apple-silicon-kernel-plus/tree/77c20d9d96ac9d705da65cb6132a7271222fd56d/packages/apple-ane
 
 The buffalo_l and antelopev2 networks are the work of InsightFace. No model weights are
 included. Model terms are separate from this software license.

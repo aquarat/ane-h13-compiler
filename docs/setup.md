@@ -86,13 +86,13 @@ follow the [resident inference example and alternating-input gate](../h13lab/REA
 Use a recoverable, one-time test boot with a known-good default entry, a
 watchdog and a timed return. The face benchmarks used a 16 KiB-page
 J314c Linux 7.3.4 test kernel with the dedicated ANE DART driver and
-task-timing instrumentation. For installation, the published successor is
-[`apple-ane` 0.5.14.5](https://github.com/aquarat/apple-silicon-kernel-plus/tree/e881b9482ee748e379eba4a0d27aff67f1bb101e/packages/apple-ane).
+task-timing instrumentation. For installation, the merged driver package is
+[`apple-ane` 0.5.14.6](https://github.com/aquarat/apple-silicon-kernel-plus/tree/77c20d9d96ac9d705da65cb6132a7271222fd56d/packages/apple-ane).
 Follow that package's matching kernel-devel and DKMS instructions. Patches
 0070–0073 supply the engine and its scoped IOMMU support; 0074 adds the
 resources for the optional level-5 policy. The *live* device tree passed
 by the boot loader must match: installing a kernel DTB on disk does not
-select it. The [driver guide](https://github.com/aquarat/apple-silicon-kernel-plus/blob/e881b9482ee748e379eba4a0d27aff67f1bb101e/docs/apple-ane.md)
+select it. The [M1 Max driver guide](https://github.com/aquarat/apple-silicon-kernel-plus/blob/77c20d9d96ac9d705da65cb6132a7271222fd56d/docs/apple-ane.md)
 lists the compatible strings, admission checks and module arguments.
 The packaged 7.3.7 `plus2` stack passed arithmetic and soak tests. Face
 programs were separately checked on `plus1`; the current face-preset
@@ -121,11 +121,15 @@ is documented here; the instrumentation patch is not part of the release.
 ## M1 Pro (J314s)
 
 The qualified configuration is T6000/J314s, 16 KiB pages, Linux 7.3.7
-`plus3`, driver 0.5.14.6, at boot performance level. See [kernel-plus PR
-50](https://github.com/aquarat/apple-silicon-kernel-plus/pull/50) for the
-board-specific kernel and driver changes (pending merge).
-Admission requires the exact board/SoC pair and `apple_ane.j314s=active`
-on the kernel command line. With admission disabled there must be no
+`plus3` and [`apple-ane` 0.5.14.6](https://github.com/aquarat/apple-silicon-kernel-plus/tree/77c20d9d96ac9d705da65cb6132a7271222fd56d/packages/apple-ane),
+at boot performance level. Follow the [M1 Pro DKMS and boot-entry instructions](https://github.com/aquarat/apple-silicon-kernel-plus/blob/77c20d9d96ac9d705da65cb6132a7271222fd56d/packages/apple-ane/README.md):
+install the RPM and matching kernel-devel package, then register and build
+the module for the selected kernel. Add `apple_ane.j314s=active` only to
+the selected boot entry and keep a known-good entry without it. For
+automatic module loading on that entry, also add `systemd.wants=apple-ane-j314s.service`.
+The [J314s kernel patch](https://github.com/aquarat/apple-silicon-kernel-plus/blob/77c20d9d96ac9d705da65cb6132a7271222fd56d/packages/kernel/patches/0075-arm64-apple-opt-in-J314s-ANE.patch)
+checks the board and SoC before applying the early device-tree overlay.
+With admission disabled there must be no
 accelerator device. Before use, the driver checks the three DART banks
 read-only, including ownership masks `0x1`, `0x8001`, `0x1`; all three
 must be admitted. Device checks include the 1,000 ms completion deadline,
