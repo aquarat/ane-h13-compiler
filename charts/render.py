@@ -76,10 +76,14 @@ def latency(model, colors):
         ax.axvline(hi, linestyle="--", color=refcolor, lw=1)
     xmax = max(float(row["call_ms_high"]) for row in rows)
     for row in rows:
-        k = LEVELS.index(row["level"])
-        y = names.index(row["program"]) + (k - 0.5) * 0.38
+        y = names.index(row["program"])
+        color, marker = refcolor, "D"
+        if row["level"]:
+            k = LEVELS.index(row["level"])
+            y += (k - 0.5) * 0.38
+            color, marker = colors[k], SHAPES[k]
         lo, hi = float(row["call_ms_low"]), float(row["call_ms_high"])
-        ax.plot([lo, hi], [y, y], color=colors[k], marker=SHAPES[k], ms=5)
+        ax.plot([lo, hi], [y, y], color=color, marker=marker, ms=5)
         ax.annotate(display_range(lo, hi), (hi, y), xytext=(6, 0),
                     textcoords="offset points", va="center", fontsize=9)
     ax.set(xlim=(0, xmax * 1.23), xlabel="Elapsed time per call (ms)")
@@ -207,7 +211,8 @@ def main():
         for model, plots in {"Recognizer": [latency, energy, stages, work, coefficients],
                              "Detector": [latency, energy, stages, work],
                              "Antelopev2": [comparison], "J314s": [comparison],
-                             "CLIP": [comparison], "J314s-CLIP": [comparison]}.items():
+                             "CLIP": [comparison], "J314s-CLIP": [comparison],
+                             "J314s-Antelopev2": [comparison]}.items():
             for render in plots:
                 count += 1
                 fig = render(model, colors)

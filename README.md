@@ -13,6 +13,29 @@ level 5; the full call, including the host projection, took **4.89 ms**
 **[Model terms and provenance](DISCLAIMER.md)** ·
 **[Attribution](NOTICE)**
 
+## Performance at a glance
+
+Each cell gives **warm median latency / whole-system energy above idle**.
+Face rows use **ms / mJ** per aligned face or input photo; CLIP rows use
+**s / J** per image. ANE entries use the boot performance level unless labeled L5.
+
+| Model · board | Per | ANE | CPU (ORT) | Vulkan | Core ML |
+|---|---|---|---|---|---|
+| [`buffalo_l` recognizer · M1 Max J314c](docs/performance-and-energy.md#warm-inference-on-t6001) | face | 10.72 / 27.2<br>L5: 4.89 / 32.9 | 31.85 / 1,143 | 25.10 / 542 | 2.79 / ≈41 |
+| [`buffalo_l` detector · M1 Max J314c](docs/performance-and-energy.md#warm-inference-on-t6001) | photo | 23.13 / 63.2<br>L5: 9.77–9.79 / 70.0–70.6 | 51.74 / 2,154 | 53.99 / 1,082 | 5.5–7.8 / ≈45–47 |
+| [`antelopev2` SCRFD · M1 Max J314c](#additional-boards-and-networks) | photo | 27.06 / 45.0 | 92.63 / 2,280.3 | 53.94 / 1,066.5 | not measured |
+| [`antelopev2` glintr100 · M1 Max J314c](#additional-boards-and-networks) | face | 17.64 / 42.6 | 94.96 / 2,254.9 | 42.90 / 910.4 | not measured |
+| [`antelopev2` SCRFD · M1 Pro J314s](docs/performance-and-energy.md#paired-antelopev2-inference-on-m1-pro) | photo | 38.34 / 85.9 | 92.13 / 2,232.1 | 102.99 / 1,153.2 | not measured |
+| [`antelopev2` glintr100 · M1 Pro J314s](docs/performance-and-energy.md#paired-antelopev2-inference-on-m1-pro) | face | 17.65 / 178.5 | 93.19 / 2,299.1 | 66.33 / 1,022.1 | not measured |
+| [CLIP visual · M1 J274](docs/related-models-and-hardware.md#clip-visual-encoder-hardware-timing-and-gallery-accuracy-are-separate) | image | 0.871 / 8.28 | 3.242 / 77.47 | 1.854 / 20.33 | not measured |
+| [CLIP visual · M1 Pro J314s](docs/visual.md#m1-pro-production-qualification) | image | 2.949 / 8.75 | 3.038 / 78.455 (model only) | 0.881 / 14.63 | not measured |
+
+Face calls include host work; the paired M1 Pro ANE calls also include local
+socket transfer. The detectors share an ONNX graph; `buffalo_l`
+uses `d10b7p`, `antelopev2` uses `fullsci`, and Core ML was timed only in
+the `buffalo_l` comparison on macOS. M1 CLIP measures a tensor to an embedding;
+on M1 Pro, ANE and Vulkan include HTTP, while ORT CPU measures the model call.
+
 ## What runs where
 
 | Model | Device work | Host work |
@@ -119,7 +142,7 @@ they include products the engine can skip.
 |---|---:|---:|---|
 | `glintr100`, M1 Max J314c | 17.64 ms/face | 42.6 mJ/face | Aligned tensor to raw embedding, host projection included |
 | SCRFD `fullsci`, M1 Max J314c | 27.06 ms/photo | 45.0 mJ/photo | Input tensor to nine heads; excludes decode, NMS and alignment |
-| `v10s` / `d10b7p` / `fullsci`, M1 Pro J314s | 10.40 / 22.17 / 23.74 ms | 21.8 / 67.3 / 47.5 mJ/call | Boot level, resident face calls |
+| `v10s` / `d10b7p` / `fullsci`, M1 Pro J314s | 10.40 / 22.17 / 23.74 ms | 21.8 / 67.3 / 47.5 mJ/call | Earlier boot-level qualification; separate from the paired worker benchmark above |
 | Mixed CLIP visual, M1 J274 | 0.871 s/image | 8.28 J/image | Preprocessed tensor to normalized embedding, same boot as Vulkan (1.854 s, 20.33 J) |
 | Mixed CLIP visual, M1 Pro J314s | 2.949 s/image | 8.75 J/image | Warm HTTP prediction; resident Vulkan took 0.881 s and used 14.63 J/image |
 
@@ -171,7 +194,10 @@ it has not undergone a separate hardware soak.
 
 **M1 Pro (T6000, J314s)** passed board-specific admission, six exact
 arithmetic jobs and alternating face gates. `fullsci` and `glintr100`
-serve an always-on photo server with CPU fallback. The same server uses
+serve an always-on photo server with CPU fallback. In the [paired inference
+benchmark](docs/performance-and-energy.md#paired-antelopev2-inference-on-m1-pro),
+one detection plus one recognition cost about 0.264 J above idle on ANE,
+2.175 J on Vulkan and 4.531 J on CPU. The same server uses
 mixed CLIP on the ANE for background indexing, prioritizing energy over
 latency, with [pressure-aware Vulkan fallback](docs/visual.md#m1-pro-production-qualification).
 See the [J314s

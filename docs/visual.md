@@ -69,6 +69,11 @@ the ANE run. The recheck is a separate ANE run. At cutover the two
 embeddings had FP32 CPU cosines of 0.99999042 and 0.99999232, with 130
 confirmed ANE jobs each. Both face responses remained byte-exact.
 
+In a separate 20-call block on the same M1 Pro, FP32 ONNX Runtime CPU
+took **3.038 s median** (3.076 s p95) and used **78.455 J/image above
+idle**. This measured the model call rather than HTTP. The two public
+inputs passed cosine ≥0.995 against their FP32 references.
+
 The **serving application** serializes visual backend ownership and checks
 available memory and pressure before admitting or reloading the ANE visual
 worker. With faces already loaded it requires 5.75 GiB available before

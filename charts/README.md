@@ -15,7 +15,8 @@ All values are from our measurements or our counts of the programs measured.
 
 **Recognizer.** Linux v10s takes 10.72 ms at boot and 4.89 ms at level 5,
 including the final CPU projection. Core ML takes 2.79 ms. The ANE portion of
-v10s alone takes 8.99 and 3.55 ms, respectively.
+v10s alone takes 8.99 and 3.55 ms, respectively. ORT CPU took 31.85 ms
+per face and Vulkan took 25.10 ms.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="detector-latency-dark.svg">
@@ -26,6 +27,9 @@ v10s alone takes 8.99 and 3.55 ms, respectively.
 9.77–9.79 ms at level 5. Banded residual blocks (fullsci, optional) take
 25.60–27.11 and 8.45 ms. Each Linux point includes both ANE programs and the
 intervening CPU work. The Core ML band spans its measured 5.5–7.8 ms.
+ORT CPU took 51.74 ms per photo and Vulkan took 53.99 ms. The CPU and
+Vulkan points in both latency charts come from the same three rotated
+rounds as their above-idle energy measurements.
 
 Source: [latency.csv](latency.csv). Linux values are median elapsed times
 across warm benchmark calls. A range spans reported run values, rather
@@ -143,10 +147,15 @@ For the extended presets [comparison.csv](comparison.csv) contains separate
 same-board series: [antelopev2](antelopev2-comparison.svg) on J314c,
 [face presets on J314s](j314s-comparison.svg) at boot level, and [mixed
 CLIP](clip-comparison.svg) on J274. A separate [M1 Pro visual comparison](j314s-clip-comparison.svg)
-uses warm HTTP predictions on the deployed board. The two plotted runs
+shows warm HTTP predictions for ANE and Vulkan. Those two runs
 each alternated the same two public images for 24 calls. A later ANE-only
 recheck measured 2.852 s median and 9.28 J/image. CLIP energy is expressed in millijoules
 here (8,280 mJ = 8.28 J). None of these series supplies a level-5 comparison.
+
+The [paired antelopev2 comparison on J314s](j314s-antelopev2-comparison.svg)
+shows three rotated rounds with the same fixtures for CPU, ANE and Vulkan.
+The J314s CLIP CPU point is labeled **model only**: a separate block of
+20 FP32 model calls without HTTP.
 
 The renderer reads only the six CSVs above. It emits light and dark SVGs
 with a fixed SVG ID salt and no timestamp. From this directory, first fetch

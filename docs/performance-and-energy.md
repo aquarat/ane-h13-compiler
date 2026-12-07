@@ -68,6 +68,29 @@ Each reported soak matched the gated outputs byte for byte. The largest
 recognizer soak, 310,750 calls at level 5, was on the palettized
 `v9cw14` predecessor. It is not a `v10s` soak.
 
+## Paired antelopev2 inference on M1 Pro
+
+Three rounds on J314s rotated ORT CPU, ANE and FP32 Vulkan through the
+same two public inputs per model. All paths returned host FP32 outputs.
+ANE latency included the resident worker's local socket, tensor transfer
+and validation. The CPU baseline used four intra-op threads and one
+inter-op thread with the arena disabled. Its installed glintr100 ONNX
+export differs bytewise from the M1 Max export but passed the same FP32
+reference checks. Timings exclude decode, alignment, NMS, HTTP and startup.
+
+For one photo with one face, the measured calls sum to approximately
+**0.264 J on ANE, 2.175 J on Vulkan and 4.531 J on CPU** above idle.
+Count detection once per photo and recognition once per face. These are
+inference costs, not whole-indexing measurements. The earlier J314s
+`fullsci` qualification (23.74 ms, 47.5 mJ) was a separate run;
+the [comparison table](../README.md#performance-at-a-glance) uses the
+matched three-backend run.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../charts/j314s-antelopev2-comparison-dark.svg">
+  <img width="710" src="../charts/j314s-antelopev2-comparison.svg" alt="On M1 Pro the ANE had lower median latency and above-idle energy than both CPU and Vulkan for SCRFD and glintr100.">
+</picture>
+
 ## Measuring joules per inference
 
 The SMC reports **whole-system power**, not the ANE rail. On the test

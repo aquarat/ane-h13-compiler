@@ -11,5 +11,12 @@ J314s,fullsci detector,23.74,47.5,M1 Pro at boot level
 CLIP,Mixed H13 + NEON,871,8280,J274 M1. Two alternating visual inputs; 60 timed embeddings per backend.
 CLIP,Vulkan,1854,20330,J274 M1
 CLIP,CPU,3242,77470,J274 M1
-J314s-CLIP,ANE + mixed NEON,2949,8750,M1 Pro warm HTTP predictions. Two alternating public images; 24 calls per backend.
-J314s-CLIP,Vulkan,881,14630,M1 Pro warm HTTP predictions
+J314s-CLIP,ANE + NEON (HTTP),2949,8750,M1 Pro. ANE and Vulkan: 24 HTTP calls each. CPU: 20 model calls without HTTP.
+J314s-CLIP,Vulkan (HTTP),881,14630,M1 Pro warm HTTP predictions
+J314s-CLIP,ORT CPU (model only),3037.75,78454.7,M1 Pro model call only; 20 calls without HTTP.
+J314s-Antelopev2,glintr100 · H13,17.65,178.5,M1 Pro. Three rotated rounds; per face for recognition and per photo for SCRFD.
+J314s-Antelopev2,glintr100 · Vulkan,66.33,1022.1,M1 Pro paired resident inference
+J314s-Antelopev2,glintr100 · CPU,93.19,2299.1,M1 Pro paired resident inference
+J314s-Antelopev2,SCRFD · H13,38.34,85.9,M1 Pro paired resident inference
+J314s-Antelopev2,SCRFD · Vulkan,102.99,1153.2,M1 Pro paired resident inference
+J314s-Antelopev2,SCRFD · CPU,92.13,2232.1,M1 Pro paired resident inference

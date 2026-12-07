@@ -31,3 +31,7 @@ Detector,fullsci,Boot,25.60,27.11
 Detector,fullsci,Level 5,8.45,8.45
 Recognizer,Core ML,Automatic,2.79,2.79
 Detector,Core ML,Automatic,5.5,7.8
+Recognizer,ORT CPU,,31.85,31.85
+Recognizer,Vulkan,,25.10,25.10
+Detector,ORT CPU,,51.74,51.74
+Detector,Vulkan,,53.99,53.99
